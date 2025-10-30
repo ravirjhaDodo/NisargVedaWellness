@@ -1,5 +1,6 @@
 import { Leaf, Heart, Sparkles } from 'lucide-react';
 import aboutImage from '@assets/generated_images/Hands_with_herbs_lifestyle_f0e6b0be.png';
+import jonaImage from '@assets/Jana1_1761848381245.jpg';
 
 const values = [
   {
@@ -22,7 +23,7 @@ const values = [
 export default function AboutSection() {
   return (
     <section id="about" className="py-20 px-6 bg-background">
-      <div className="max-w-7xl mx-auto">
+      <div className="max-w-7xl mx-auto space-y-20">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
           <div>
             <h2 className="text-4xl md:text-5xl font-serif font-light text-foreground mb-6">
@@ -62,6 +63,39 @@ export default function AboutSection() {
                 className="w-full h-full object-cover"
               />
             </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+          <div className="order-2 lg:order-1 relative">
+            <div className="aspect-[3/4] rounded-lg overflow-hidden shadow-xl">
+              <img
+                src={jonaImage}
+                alt="Jona - Founder & Lead Wellness Practitioner"
+                className="w-full h-full object-cover"
+                data-testid="img-founder"
+              />
+            </div>
+          </div>
+
+          <div className="order-1 lg:order-2">
+            <h2 className="text-4xl md:text-5xl font-serif font-light text-foreground mb-6">
+              Meet Jona
+            </h2>
+            <div className="w-24 h-px bg-primary mb-8" />
+            <p className="text-xl font-serif italic text-foreground/90 mb-6">
+              Founder & Lead Wellness Practitioner
+            </p>
+            <p className="text-lg text-foreground leading-relaxed mb-6">
+              With over 15 years of experience in Ayurvedic wellness and holistic healing, Jona founded NisargVEDA to share the transformative power of ancient healing traditions with the modern world.
+            </p>
+            <p className="text-base text-muted-foreground leading-relaxed mb-6">
+              Trained in traditional Ayurvedic medicine in Kerala, India, Jona combines ancestral knowledge with contemporary wellness practices to create personalized healing experiences. Her approach focuses on treating the root cause rather than symptoms, helping clients achieve lasting balance and vitality.
+            </p>
+            <p className="text-base text-muted-foreground leading-relaxed">
+              "Wellness is not a destination, but a journey of self-discovery. Through Ayurveda, we learn to listen to our bodies and honor what they need to thrive."
+            </p>
+            <p className="text-sm text-foreground/70 mt-4 italic">— Jona, Founder</p>
           </div>
         </div>
       </div>

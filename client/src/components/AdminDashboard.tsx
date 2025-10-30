@@ -4,14 +4,17 @@ import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Calendar, Package, Users, DollarSign, MoreVertical, Trash2, CheckCircle, XCircle } from 'lucide-react';
+import { Calendar, Package, Users, DollarSign, MoreVertical, Trash2, CheckCircle, XCircle, Plus, Edit2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { queryClient } from '@/lib/queryClient';
+import { queryClient, apiRequest } from '@/lib/queryClient';
+import ProductManagementDialog from '@/components/ProductManagementDialog';
 import type { Booking, Product, Service } from '@shared/schema';
 
 export default function AdminDashboard() {
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState('bookings');
+  const [productDialogOpen, setProductDialogOpen] = useState(false);
+  const [editingProduct, setEditingProduct] = useState<Product | undefined>(undefined);
 
   const { data: bookings, isLoading: loadingBookings } = useQuery<Booking[]>({
     queryKey: ['/api/bookings'],
@@ -39,19 +42,40 @@ export default function AdminDashboard() {
 
   const updateBookingStatusMutation = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: string }) => {
-      const response = await fetch(`/api/bookings/${id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status }),
-      });
-      if (!response.ok) throw new Error('Update failed');
-      return response.json();
+      return apiRequest('PATCH', `/api/bookings/${id}`, { status });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/bookings'] });
       toast({ title: 'Booking status updated' });
     },
   });
+
+  const deleteProductMutation = useMutation({
+    mutationFn: async (id: string) => {
+      return apiRequest('DELETE', `/api/products/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/products'] });
+      toast({ title: 'Product deleted successfully' });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: 'Error deleting product',
+        description: error.message,
+        variant: 'destructive',
+      });
+    },
+  });
+
+  const handleEditProduct = (product: Product) => {
+    setEditingProduct(product);
+    setProductDialogOpen(true);
+  };
+
+  const handleAddProduct = () => {
+    setEditingProduct(undefined);
+    setProductDialogOpen(true);
+  };
 
   const totalBookings = bookings?.length || 0;
   const totalProducts = products?.length || 0;
@@ -181,11 +205,15 @@ export default function AdminDashboard() {
                 <div className="space-y-4">
                   <div className="flex justify-between items-center mb-4">
                     <h2 className="text-xl font-medium">Product Inventory ({products.length})</h2>
+                    <Button onClick={handleAddProduct} data-testid="button-add-product">
+                      <Plus className="w-4 h-4 mr-2" />
+                      Add Product
+                    </Button>
                   </div>
                   <div className="space-y-3">
                     {products.map((product) => (
                       <Card key={product.id} className="p-4">
-                        <div className="flex items-center justify-between">
+                        <div className="flex items-center justify-between gap-4">
                           <div className="flex-1">
                             <div className="flex items-center gap-2">
                               <div className="font-medium text-foreground">{product.name}</div>
@@ -201,6 +229,28 @@ export default function AdminDashboard() {
                               <div className="font-medium text-foreground">${product.price}</div>
                               <div className="text-xs text-muted-foreground">In stock: {product.stock}</div>
                             </div>
+                            <div className="flex gap-2">
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="h-8"
+                                onClick={() => handleEditProduct(product)}
+                                data-testid={`button-edit-product-${product.id}`}
+                              >
+                                <Edit2 className="w-3 h-3 mr-1" />
+                                Edit
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="h-8"
+                                onClick={() => deleteProductMutation.mutate(product.id)}
+                                data-testid={`button-delete-product-${product.id}`}
+                              >
+                                <Trash2 className="w-3 h-3 mr-1" />
+                                Delete
+                              </Button>
+                            </div>
                           </div>
                         </div>
                       </Card>
@@ -209,7 +259,11 @@ export default function AdminDashboard() {
                 </div>
               ) : (
                 <div className="text-center py-12 text-muted-foreground">
-                  No products available
+                  <p className="mb-4">No products available</p>
+                  <Button onClick={handleAddProduct} data-testid="button-add-product">
+                    <Plus className="w-4 h-4 mr-2" />
+                    Add Your First Product
+                  </Button>
                 </div>
               )}
             </TabsContent>
@@ -248,6 +302,12 @@ export default function AdminDashboard() {
           </Tabs>
         </Card>
       </div>
+
+      <ProductManagementDialog
+        open={productDialogOpen}
+        onOpenChange={setProductDialogOpen}
+        product={editingProduct}
+      />
     </div>
   );
 }
