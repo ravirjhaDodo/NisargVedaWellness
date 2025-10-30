@@ -269,6 +269,144 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Admin seed endpoint - Protected route to populate database
+  app.post("/api/admin/seed", requireAdminAuth, async (req, res) => {
+    try {
+      console.log("🌱 Starting database seed...");
+
+      // Seed services
+      const services = [
+        {
+          name: "Abhyanga Massage",
+          description: "Traditional full-body Ayurvedic oil massage promoting deep relaxation and rejuvenation.",
+          duration: "90 min",
+          price: "180.00",
+          imageUrl: "https://images.unsplash.com/photo-1544161515-4ab6ce6db874?w=800&h=600&fit=crop",
+          category: "Massage",
+        },
+        {
+          name: "Yoga & Meditation",
+          description: "Personalized yoga sessions combined with guided meditation for holistic wellness.",
+          duration: "60 min",
+          price: "120.00",
+          imageUrl: "https://images.unsplash.com/photo-1506126613408-eca07ce68773?w=800&h=600&fit=crop",
+          category: "Yoga",
+        },
+        {
+          name: "Ayurvedic Consultation",
+          description: "Comprehensive dosha analysis and personalized wellness plan with our practitioners.",
+          duration: "45 min",
+          price: "150.00",
+          imageUrl: "https://images.unsplash.com/photo-1559839734-2b71ea197ec2?w=800&h=600&fit=crop",
+          category: "Consultation",
+        },
+        {
+          name: "Herbal Steam Therapy",
+          description: "Detoxifying steam treatment infused with medicinal herbs for purification.",
+          duration: "30 min",
+          price: "85.00",
+          imageUrl: "https://images.unsplash.com/photo-1540555700478-4be289fbecef?w=800&h=600&fit=crop",
+          category: "Therapy",
+        },
+      ];
+
+      const createdServices = [];
+      for (const service of services) {
+        const created = await storage.createService(service);
+        createdServices.push(created);
+        console.log(`✓ Created service: ${service.name}`);
+      }
+
+      // Seed products
+      const products = [
+        {
+          name: "Radiance Face Serum",
+          description: "Luxurious face serum infused with turmeric and saffron for glowing skin",
+          category: "Skincare",
+          ingredients: "Turmeric, Saffron, Rose",
+          price: "68.00",
+          imageUrl: "https://images.unsplash.com/photo-1620916566398-39f1143ab7be?w=800&h=600&fit=crop",
+          stock: 24,
+          bestseller: 1,
+        },
+        {
+          name: "Ayurvedic Body Oil",
+          description: "Nourishing body oil with sesame and jasmine for deep moisturization",
+          category: "Body Care",
+          ingredients: "Sesame, Jasmine, Sandalwood",
+          price: "54.00",
+          imageUrl: "https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?w=800&h=600&fit=crop",
+          stock: 18,
+          bestseller: 0,
+        },
+        {
+          name: "Herbal Face Cream",
+          description: "Rich face cream with aloe vera and neem for healthy, radiant skin",
+          category: "Skincare",
+          ingredients: "Aloe Vera, Neem, Ashwagandha",
+          price: "72.00",
+          imageUrl: "https://images.unsplash.com/photo-1556228720-195a672e8a03?w=800&h=600&fit=crop",
+          stock: 31,
+          bestseller: 1,
+        },
+        {
+          name: "Hair Growth Oil",
+          description: "Ayurvedic hair oil with brahmi and bhringraj for stronger, healthier hair",
+          category: "Hair Care",
+          ingredients: "Brahmi, Bhringraj, Amla",
+          price: "48.00",
+          imageUrl: "https://images.unsplash.com/photo-1571875257727-256c39da42af?w=800&h=600&fit=crop",
+          stock: 22,
+          bestseller: 0,
+        },
+        {
+          name: "Cleansing Balm",
+          description: "Gentle cleansing balm with mint and aloe for fresh, clean skin",
+          category: "Skincare",
+          ingredients: "Mint, Aloe, Cucumber",
+          price: "42.00",
+          imageUrl: "https://images.unsplash.com/photo-1556228852-80f4c8a45a77?w=800&h=600&fit=crop",
+          stock: 27,
+          bestseller: 0,
+        },
+        {
+          name: "Body Butter",
+          description: "Ultra-rich body butter with shea and cocoa for silky smooth skin",
+          category: "Body Care",
+          ingredients: "Shea, Cocoa, Marigold",
+          price: "56.00",
+          imageUrl: "https://images.unsplash.com/photo-1556228720-195a672e8a03?w=800&h=600&fit=crop",
+          stock: 19,
+          bestseller: 1,
+        },
+      ];
+
+      const createdProducts = [];
+      for (const product of products) {
+        const created = await storage.createProduct(product);
+        createdProducts.push(created);
+        console.log(`✓ Created product: ${product.name}`);
+      }
+
+      console.log("✅ Database seeded successfully!");
+      
+      res.json({
+        success: true,
+        message: "Database seeded successfully",
+        data: {
+          services: createdServices.length,
+          products: createdProducts.length,
+        },
+      });
+    } catch (error) {
+      console.error("❌ Seed error:", error);
+      res.status(500).json({ 
+        error: "Failed to seed database",
+        details: error instanceof Error ? error.message : "Unknown error"
+      });
+    }
+  });
+
   const httpServer = createServer(app);
 
   return httpServer;
