@@ -10,9 +10,23 @@ import {
 } from "@shared/schema";
 import OpenAI from "openai";
 
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-});
+// Initialize OpenAI with proper error handling
+let openai: OpenAI | null = null;
+let openaiInitError: string | null = null;
+
+try {
+  const apiKey = process.env.OPENAI_API_KEY;
+  if (!apiKey) {
+    openaiInitError = "OPENAI_API_KEY is not set";
+    console.warn("⚠️  OpenAI API key not found. Chat functionality will be disabled.");
+  } else {
+    openai = new OpenAI({ apiKey });
+    console.log("✓ OpenAI client initialized successfully");
+  }
+} catch (error) {
+  openaiInitError = error instanceof Error ? error.message : "Unknown error";
+  console.error("✗ Failed to initialize OpenAI client:", openaiInitError);
+}
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Public services routes
@@ -199,6 +213,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/chat", async (req, res) => {
     try {
       const { message, sessionId } = req.body;
+
+      // Check if OpenAI is available
+      if (!openai) {
+        return res.status(503).json({ 
+          error: "Chat service is temporarily unavailable",
+          details: openaiInitError || "OpenAI not initialized"
+        });
+      }
 
       // Save user message
       await storage.createChatMessage({
