@@ -11,17 +11,27 @@ import ChatWidget from '@/components/ChatWidget';
 
 export default function Home() {
   const [isBookingOpen, setIsBookingOpen] = useState(false);
+  const [preselectedServiceId, setPreselectedServiceId] = useState<string | null>(null);
+
+  const handleBookService = (serviceId: string) => {
+    setPreselectedServiceId(serviceId);
+    setIsBookingOpen(true);
+  };
 
   return (
     <div className="min-h-screen">
       <Header onBookNowClick={() => setIsBookingOpen(true)} />
       <HeroSection onBookNowClick={() => setIsBookingOpen(true)} />
-      <ServicesSection />
+      <ServicesSection onBookService={handleBookService} />
       <ProductsSection />
       <AboutSection />
       <ContactSection />
       <Footer />
-      <BookingDialog open={isBookingOpen} onOpenChange={setIsBookingOpen} />
+      <BookingDialog
+        open={isBookingOpen}
+        onOpenChange={setIsBookingOpen}
+        preselectedServiceId={preselectedServiceId}
+      />
       <ChatWidget />
     </div>
   );

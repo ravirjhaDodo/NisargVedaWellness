@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useQuery, useMutation } from '@tanstack/react-query';
 import {
   Dialog,
   DialogContent,
@@ -6,24 +7,20 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Calendar } from '@/components/ui/calendar';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
 import { Check } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { apiRequest, queryClient } from '@/lib/queryClient';
+import type { Service } from '@shared/schema';
 
 interface BookingDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  preselectedServiceId?: string | null;
 }
-
-const services = [
-  { id: 1, name: 'Abhyanga Massage', duration: '90 min', price: '$180' },
-  { id: 2, name: 'Yoga & Meditation', duration: '60 min', price: '$120' },
-  { id: 3, name: 'Ayurvedic Consultation', duration: '45 min', price: '$150' },
-  { id: 4, name: 'Herbal Steam Therapy', duration: '30 min', price: '$85' },
-];
 
 const timeSlots = [
   '9:00 AM', '10:00 AM', '11:00 AM', '12:00 PM',
@@ -31,24 +28,73 @@ const timeSlots = [
   '5:00 PM', '6:00 PM', '7:00 PM',
 ];
 
-export default function BookingDialog({ open, onOpenChange }: BookingDialogProps) {
+export default function BookingDialog({ open, onOpenChange, preselectedServiceId }: BookingDialogProps) {
   const { toast } = useToast();
   const [step, setStep] = useState(1);
-  const [selectedService, setSelectedService] = useState<number | null>(null);
+  const [selectedService, setSelectedService] = useState<string | null>(preselectedServiceId || null);
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
+  const [clientName, setClientName] = useState('');
+  const [clientEmail, setClientEmail] = useState('');
+  const [clientPhone, setClientPhone] = useState('');
 
-  const handleConfirm = () => {
-    toast({
-      title: 'Booking Confirmed!',
-      description: 'We look forward to welcoming you.',
-    });
-    onOpenChange(false);
+  const { data: services } = useQuery<Service[]>({
+    queryKey: ['/api/services'],
+  });
+
+  const createBookingMutation = useMutation({
+    mutationFn: async (bookingData: any) => {
+      const response = await fetch('/api/bookings', {
+        method: 'POST',
+        body: JSON.stringify(bookingData),
+        headers: { 'Content-Type': 'application/json' },
+      });
+      if (!response.ok) throw new Error('Booking failed');
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/bookings'] });
+      toast({
+        title: 'Booking Confirmed!',
+        description: 'We look forward to welcoming you.',
+      });
+      onOpenChange(false);
+      resetForm();
+    },
+    onError: () => {
+      toast({
+        title: 'Booking Failed',
+        description: 'Please try again or contact us directly.',
+        variant: 'destructive',
+      });
+    },
+  });
+
+  const resetForm = () => {
     setStep(1);
-    setSelectedService(null);
+    setSelectedService(preselectedServiceId || null);
     setSelectedDate(undefined);
     setSelectedTime(null);
+    setClientName('');
+    setClientEmail('');
+    setClientPhone('');
   };
+
+  const handleConfirm = () => {
+    if (!selectedService || !selectedDate || !selectedTime) return;
+
+    createBookingMutation.mutate({
+      serviceId: selectedService,
+      clientName,
+      clientEmail,
+      clientPhone,
+      date: selectedDate.toISOString().split('T')[0],
+      time: selectedTime,
+      status: 'pending',
+    });
+  };
+
+  const selectedServiceData = services?.find(s => s.id === selectedService);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -72,7 +118,7 @@ export default function BookingDialog({ open, onOpenChange }: BookingDialogProps
           {step === 1 && (
             <div className="space-y-4">
               <h3 className="font-medium mb-4">Select a Service</h3>
-              {services.map((service) => (
+              {services?.map((service) => (
                 <Card
                   key={service.id}
                   className={`p-4 cursor-pointer hover-elevate transition-all ${
@@ -87,7 +133,7 @@ export default function BookingDialog({ open, onOpenChange }: BookingDialogProps
                       <p className="text-sm text-muted-foreground">{service.duration}</p>
                     </div>
                     <div className="flex items-center gap-3">
-                      <span className="text-lg font-medium text-primary">{service.price}</span>
+                      <span className="text-lg font-medium text-primary">${service.price}</span>
                       {selectedService === service.id && (
                         <div className="w-6 h-6 rounded-full bg-primary flex items-center justify-center">
                           <Check className="w-4 h-4 text-primary-foreground" />
@@ -138,13 +184,37 @@ export default function BookingDialog({ open, onOpenChange }: BookingDialogProps
 
           {step === 3 && (
             <div className="space-y-6">
-              <h3 className="font-medium mb-4">Confirm Booking</h3>
-              <Card className="p-6 space-y-4">
+              <h3 className="font-medium mb-4">Your Information</h3>
+              <div className="space-y-4">
+                <Input
+                  placeholder="Full Name"
+                  value={clientName}
+                  onChange={(e) => setClientName(e.target.value)}
+                  required
+                  data-testid="input-client-name"
+                />
+                <Input
+                  type="email"
+                  placeholder="Email Address"
+                  value={clientEmail}
+                  onChange={(e) => setClientEmail(e.target.value)}
+                  required
+                  data-testid="input-client-email"
+                />
+                <Input
+                  type="tel"
+                  placeholder="Phone Number"
+                  value={clientPhone}
+                  onChange={(e) => setClientPhone(e.target.value)}
+                  data-testid="input-client-phone"
+                />
+              </div>
+
+              <Card className="p-6 space-y-4 mt-6">
+                <h3 className="font-medium">Booking Summary</h3>
                 <div>
                   <div className="text-sm text-muted-foreground mb-1">Service</div>
-                  <div className="font-medium">
-                    {services.find(s => s.id === selectedService)?.name}
-                  </div>
+                  <div className="font-medium">{selectedServiceData?.name}</div>
                 </div>
                 <div>
                   <div className="text-sm text-muted-foreground mb-1">Date & Time</div>
@@ -160,7 +230,7 @@ export default function BookingDialog({ open, onOpenChange }: BookingDialogProps
                 <div>
                   <div className="text-sm text-muted-foreground mb-1">Total</div>
                   <div className="text-2xl font-medium text-primary">
-                    {services.find(s => s.id === selectedService)?.price}
+                    ${selectedServiceData?.price}
                   </div>
                 </div>
               </Card>
@@ -194,10 +264,11 @@ export default function BookingDialog({ open, onOpenChange }: BookingDialogProps
           ) : (
             <Button
               onClick={handleConfirm}
+              disabled={!clientName || !clientEmail || createBookingMutation.isPending}
               className="flex-1 rounded-full"
               data-testid="button-booking-confirm"
             >
-              Confirm Booking
+              {createBookingMutation.isPending ? 'Booking...' : 'Confirm Booking'}
             </Button>
           )}
         </div>

@@ -1,51 +1,67 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import { useMutation } from '@tanstack/react-query';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { MessageCircle, X, Send } from 'lucide-react';
+import { apiRequest } from '@/lib/queryClient';
 
 interface Message {
-  id: number;
-  text: string;
+  id: string;
+  message: string;
   sender: 'user' | 'assistant';
-  timestamp: Date;
+  createdAt: Date;
 }
 
 export default function ChatWidget() {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([
     {
-      id: 1,
-      text: 'Welcome to NisargVEDA! How can I assist you with your wellness journey today?',
+      id: '1',
+      message: 'Welcome to NisargVEDA! How can I assist you with your wellness journey today?',
       sender: 'assistant',
-      timestamp: new Date(),
+      createdAt: new Date(),
     },
   ]);
   const [input, setInput] = useState('');
+  const [sessionId] = useState(() => `session-${Date.now()}`);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  const chatMutation = useMutation({
+    mutationFn: async (message: string): Promise<Message> => {
+      const response = await fetch('/api/chat', {
+        method: 'POST',
+        body: JSON.stringify({ message, sessionId }),
+        headers: { 'Content-Type': 'application/json' },
+      });
+      if (!response.ok) throw new Error('Chat failed');
+      return response.json();
+    },
+    onSuccess: (data: Message) => {
+      setMessages(prev => [...prev, data]);
+    },
+  });
+
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    }
+  }, [messages]);
 
   const handleSend = () => {
     if (!input.trim()) return;
 
     const userMessage: Message = {
-      id: messages.length + 1,
-      text: input,
+      id: `user-${Date.now()}`,
+      message: input,
       sender: 'user',
-      timestamp: new Date(),
+      createdAt: new Date(),
     };
 
-    setMessages([...messages, userMessage]);
+    setMessages(prev => [...prev, userMessage]);
     setInput('');
-
-    setTimeout(() => {
-      const assistantMessage: Message = {
-        id: messages.length + 2,
-        text: "I'd be happy to help! Our Ayurvedic specialists can recommend personalized treatments based on your needs.",
-        sender: 'assistant',
-        timestamp: new Date(),
-      };
-      setMessages(prev => [...prev, assistantMessage]);
-    }, 1000);
+    chatMutation.mutate(input);
   };
 
   return (
@@ -67,7 +83,7 @@ export default function ChatWidget() {
             </Button>
           </div>
 
-          <ScrollArea className="flex-1 p-4">
+          <ScrollArea className="flex-1 p-4" ref={scrollRef}>
             <div className="space-y-4">
               {messages.map((message) => (
                 <div
@@ -82,10 +98,17 @@ export default function ChatWidget() {
                         : 'bg-muted text-muted-foreground'
                     }`}
                   >
-                    <p className="text-sm">{message.text}</p>
+                    <p className="text-sm">{message.message}</p>
                   </div>
                 </div>
               ))}
+              {chatMutation.isPending && (
+                <div className="flex justify-start">
+                  <div className="bg-muted text-muted-foreground rounded-lg p-3">
+                    <p className="text-sm">Typing...</p>
+                  </div>
+                </div>
+              )}
             </div>
           </ScrollArea>
 
@@ -96,11 +119,13 @@ export default function ChatWidget() {
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyPress={(e) => e.key === 'Enter' && handleSend()}
+                disabled={chatMutation.isPending}
                 data-testid="input-chat-message"
               />
               <Button
                 size="icon"
                 onClick={handleSend}
+                disabled={chatMutation.isPending || !input.trim()}
                 data-testid="button-send-message"
               >
                 <Send className="w-4 h-4" />

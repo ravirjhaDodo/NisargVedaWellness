@@ -1,31 +1,71 @@
 import { useState } from 'react';
+import { useQuery, useMutation } from '@tanstack/react-query';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Calendar, Package, Users, DollarSign, MoreVertical } from 'lucide-react';
-
-const mockBookings = [
-  { id: 1, client: 'Sarah Johnson', service: 'Abhyanga Massage', date: '2025-11-01', time: '10:00 AM', status: 'confirmed' },
-  { id: 2, client: 'Michael Chen', service: 'Yoga & Meditation', date: '2025-11-01', time: '2:00 PM', status: 'pending' },
-  { id: 3, client: 'Emma Williams', service: 'Ayurvedic Consultation', date: '2025-11-02', time: '11:00 AM', status: 'confirmed' },
-];
-
-const mockProducts = [
-  { id: 1, name: 'Radiance Face Serum', stock: 24, price: '$68', sales: 142 },
-  { id: 2, name: 'Ayurvedic Body Oil', stock: 18, price: '$54', sales: 98 },
-  { id: 3, name: 'Herbal Face Cream', stock: 31, price: '$72', sales: 167 },
-];
-
-const stats = [
-  { label: 'Total Bookings', value: '248', icon: Calendar, color: 'text-blue-600' },
-  { label: 'Active Products', value: '24', icon: Package, color: 'text-green-600' },
-  { label: 'Total Clients', value: '892', icon: Users, color: 'text-purple-600' },
-  { label: 'Revenue', value: '$48.2k', icon: DollarSign, color: 'text-orange-600' },
-];
+import { Calendar, Package, Users, DollarSign, MoreVertical, Trash2, CheckCircle, XCircle } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+import { queryClient } from '@/lib/queryClient';
+import type { Booking, Product, Service } from '@shared/schema';
 
 export default function AdminDashboard() {
+  const { toast } = useToast();
   const [activeTab, setActiveTab] = useState('bookings');
+
+  const { data: bookings, isLoading: loadingBookings } = useQuery<Booking[]>({
+    queryKey: ['/api/bookings'],
+  });
+
+  const { data: products, isLoading: loadingProducts } = useQuery<Product[]>({
+    queryKey: ['/api/products'],
+  });
+
+  const { data: services } = useQuery<Service[]>({
+    queryKey: ['/api/services'],
+  });
+
+  const deleteBookingMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const response = await fetch(`/api/bookings/${id}`, { method: 'DELETE' });
+      if (!response.ok) throw new Error('Delete failed');
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/bookings'] });
+      toast({ title: 'Booking deleted successfully' });
+    },
+  });
+
+  const updateBookingStatusMutation = useMutation({
+    mutationFn: async ({ id, status }: { id: string; status: string }) => {
+      const response = await fetch(`/api/bookings/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status }),
+      });
+      if (!response.ok) throw new Error('Update failed');
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/bookings'] });
+      toast({ title: 'Booking status updated' });
+    },
+  });
+
+  const totalBookings = bookings?.length || 0;
+  const totalProducts = products?.length || 0;
+  const totalRevenue = bookings?.reduce((sum, booking) => {
+    const service = services?.find(s => s.id === booking.serviceId);
+    return sum + (service ? parseFloat(service.price) : 0);
+  }, 0) || 0;
+
+  const stats = [
+    { label: 'Total Bookings', value: totalBookings.toString(), icon: Calendar, color: 'text-blue-600' },
+    { label: 'Active Products', value: totalProducts.toString(), icon: Package, color: 'text-green-600' },
+    { label: 'Total Clients', value: bookings?.filter((b, i, arr) => arr.findIndex(x => x.clientEmail === b.clientEmail) === i).length.toString() || '0', icon: Users, color: 'text-purple-600' },
+    { label: 'Revenue', value: `$${totalRevenue.toFixed(0)}`, icon: DollarSign, color: 'text-orange-600' },
+  ];
 
   return (
     <div className="min-h-screen bg-background p-6">
@@ -56,71 +96,154 @@ export default function AdminDashboard() {
             </TabsList>
 
             <TabsContent value="bookings">
-              <div className="space-y-4">
-                <div className="flex justify-between items-center mb-4">
-                  <h2 className="text-xl font-medium">Recent Bookings</h2>
-                  <Button size="sm" data-testid="button-add-booking">Add Booking</Button>
-                </div>
-                <div className="space-y-3">
-                  {mockBookings.map((booking) => (
-                    <Card key={booking.id} className="p-4">
-                      <div className="flex items-center justify-between">
-                        <div className="flex-1">
-                          <div className="font-medium text-foreground">{booking.client}</div>
-                          <div className="text-sm text-muted-foreground">{booking.service}</div>
-                        </div>
-                        <div className="flex items-center gap-4">
-                          <div className="text-sm text-muted-foreground">
-                            {booking.date} at {booking.time}
+              {loadingBookings ? (
+                <div className="text-center py-12">Loading bookings...</div>
+              ) : bookings && bookings.length > 0 ? (
+                <div className="space-y-4">
+                  <div className="flex justify-between items-center mb-4">
+                    <h2 className="text-xl font-medium">All Bookings ({bookings.length})</h2>
+                  </div>
+                  <div className="space-y-3">
+                    {bookings.map((booking) => {
+                      const service = services?.find(s => s.id === booking.serviceId);
+                      return (
+                        <Card key={booking.id} className="p-4">
+                          <div className="flex items-center justify-between">
+                            <div className="flex-1">
+                              <div className="font-medium text-foreground">{booking.clientName}</div>
+                              <div className="text-sm text-muted-foreground">{service?.name || 'Unknown Service'}</div>
+                              <div className="text-xs text-muted-foreground mt-1">
+                                {booking.clientEmail} • {booking.clientPhone || 'No phone'}
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-4">
+                              <div className="text-sm text-muted-foreground text-right">
+                                <div>{booking.date}</div>
+                                <div>{booking.time}</div>
+                              </div>
+                              <div className="flex flex-col gap-2">
+                                <Badge variant={booking.status === 'confirmed' ? 'default' : booking.status === 'pending' ? 'secondary' : 'outline'}>
+                                  {booking.status}
+                                </Badge>
+                                {booking.status === 'pending' && (
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    className="h-7"
+                                    onClick={() => updateBookingStatusMutation.mutate({ id: booking.id, status: 'confirmed' })}
+                                  >
+                                    <CheckCircle className="w-3 h-3 mr-1" />
+                                    Confirm
+                                  </Button>
+                                )}
+                              </div>
+                              <div className="flex flex-col gap-2">
+                                {booking.status !== 'cancelled' && (
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    className="h-7"
+                                    onClick={() => updateBookingStatusMutation.mutate({ id: booking.id, status: 'cancelled' })}
+                                  >
+                                    <XCircle className="w-3 h-3 mr-1" />
+                                    Cancel
+                                  </Button>
+                                )}
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  className="h-7"
+                                  onClick={() => deleteBookingMutation.mutate(booking.id)}
+                                  data-testid={`button-delete-booking-${booking.id}`}
+                                >
+                                  <Trash2 className="w-3 h-3 mr-1" />
+                                  Delete
+                                </Button>
+                              </div>
+                            </div>
                           </div>
-                          <Badge variant={booking.status === 'confirmed' ? 'default' : 'secondary'}>
-                            {booking.status}
-                          </Badge>
-                          <Button size="icon" variant="ghost" data-testid={`button-booking-menu-${booking.id}`}>
-                            <MoreVertical className="w-4 h-4" />
-                          </Button>
-                        </div>
-                      </div>
-                    </Card>
-                  ))}
+                        </Card>
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
+              ) : (
+                <div className="text-center py-12 text-muted-foreground">
+                  No bookings yet
+                </div>
+              )}
             </TabsContent>
 
             <TabsContent value="products">
-              <div className="space-y-4">
-                <div className="flex justify-between items-center mb-4">
-                  <h2 className="text-xl font-medium">Product Inventory</h2>
-                  <Button size="sm" data-testid="button-add-product">Add Product</Button>
-                </div>
-                <div className="space-y-3">
-                  {mockProducts.map((product) => (
-                    <Card key={product.id} className="p-4">
-                      <div className="flex items-center justify-between">
-                        <div className="flex-1">
-                          <div className="font-medium text-foreground">{product.name}</div>
-                          <div className="text-sm text-muted-foreground">Stock: {product.stock} units</div>
-                        </div>
-                        <div className="flex items-center gap-4">
-                          <div className="text-right">
-                            <div className="font-medium text-foreground">{product.price}</div>
-                            <div className="text-sm text-muted-foreground">{product.sales} sold</div>
+              {loadingProducts ? (
+                <div className="text-center py-12">Loading products...</div>
+              ) : products && products.length > 0 ? (
+                <div className="space-y-4">
+                  <div className="flex justify-between items-center mb-4">
+                    <h2 className="text-xl font-medium">Product Inventory ({products.length})</h2>
+                  </div>
+                  <div className="space-y-3">
+                    {products.map((product) => (
+                      <Card key={product.id} className="p-4">
+                        <div className="flex items-center justify-between">
+                          <div className="flex-1">
+                            <div className="flex items-center gap-2">
+                              <div className="font-medium text-foreground">{product.name}</div>
+                              {product.bestseller === 1 && (
+                                <Badge variant="default" className="text-xs">Bestseller</Badge>
+                              )}
+                            </div>
+                            <div className="text-sm text-muted-foreground">{product.category} • Stock: {product.stock} units</div>
+                            <div className="text-xs text-muted-foreground mt-1">{product.ingredients}</div>
                           </div>
-                          <Button size="icon" variant="ghost" data-testid={`button-product-menu-${product.id}`}>
-                            <MoreVertical className="w-4 h-4" />
-                          </Button>
+                          <div className="flex items-center gap-4">
+                            <div className="text-right">
+                              <div className="font-medium text-foreground">${product.price}</div>
+                              <div className="text-xs text-muted-foreground">In stock: {product.stock}</div>
+                            </div>
+                          </div>
                         </div>
-                      </div>
-                    </Card>
-                  ))}
+                      </Card>
+                    ))}
+                  </div>
                 </div>
-              </div>
+              ) : (
+                <div className="text-center py-12 text-muted-foreground">
+                  No products available
+                </div>
+              )}
             </TabsContent>
 
             <TabsContent value="services">
-              <div className="text-center py-12 text-muted-foreground">
-                Services management coming soon...
-              </div>
+              {services && services.length > 0 ? (
+                <div className="space-y-4">
+                  <div className="flex justify-between items-center mb-4">
+                    <h2 className="text-xl font-medium">Available Services ({services.length})</h2>
+                  </div>
+                  <div className="space-y-3">
+                    {services.map((service) => (
+                      <Card key={service.id} className="p-4">
+                        <div className="flex items-center justify-between">
+                          <div className="flex-1">
+                            <div className="font-medium text-foreground">{service.name}</div>
+                            <div className="text-sm text-muted-foreground">{service.description}</div>
+                          </div>
+                          <div className="flex items-center gap-4">
+                            <div className="text-right">
+                              <div className="font-medium text-foreground">${service.price}</div>
+                              <div className="text-sm text-muted-foreground">{service.duration}</div>
+                            </div>
+                          </div>
+                        </div>
+                      </Card>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div className="text-center py-12 text-muted-foreground">
+                  No services available
+                </div>
+              )}
             </TabsContent>
           </Tabs>
         </Card>
