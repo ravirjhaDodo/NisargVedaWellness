@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
@@ -33,18 +34,31 @@ export default function TestimonialManagementDialog({ open, onOpenChange, testim
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
-    defaultValues: testimonial ? {
-      clientName: testimonial.clientName,
-      testimonial: testimonial.testimonial,
-      rating: testimonial.rating.toString(),
-      clientImage: testimonial.clientImage ?? '',
-    } : {
+    defaultValues: {
       clientName: '',
       testimonial: '',
       rating: '5',
       clientImage: '',
     },
   });
+
+  useEffect(() => {
+    if (testimonial) {
+      form.reset({
+        clientName: testimonial.clientName,
+        testimonial: testimonial.testimonial,
+        rating: testimonial.rating.toString(),
+        clientImage: testimonial.clientImage ?? '',
+      });
+    } else {
+      form.reset({
+        clientName: '',
+        testimonial: '',
+        rating: '5',
+        clientImage: '',
+      });
+    }
+  }, [testimonial, form]);
 
   const mutation = useMutation({
     mutationFn: async (data: FormData) => {

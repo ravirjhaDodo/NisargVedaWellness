@@ -31,7 +31,15 @@ NisargVEDA is a full-stack luxury wellness and skincare brand website featuring 
 └── attached_assets/        # Generated product and service images
 ```
 
-## Recent Changes (October 30, 2025)
+## Recent Changes (October 31, 2025)
+- **Testimonials Feature (Latest)**:
+  - Added client testimonials section to home page with optional images, ratings, and testimonial text
+  - Implemented full CRUD operations for testimonials in admin dashboard
+  - Created testimonials database table with proper schema
+  - Built TestimonialManagementDialog for admin content management
+  - Testimonials display on home page with client avatar fallbacks and star ratings
+
+## Previous Changes (October 30, 2025)
 - Implemented full database schema for services, products, bookings, and chat messages
 - Built complete backend API with input validation using Zod schemas
 - Integrated OpenAI API for AI-powered chat assistant with graceful error handling
@@ -40,7 +48,7 @@ NisargVEDA is a full-stack luxury wellness and skincare brand website featuring 
 - Implemented admin dashboard with booking management
 - Created booking system with create and status update functionality
 - Applied luxury design system with green, gold, and beige color palette
-- **Production Readiness (Latest)**:
+- **Production Readiness**:
   - Added comprehensive startup error handling and logging
   - Implemented graceful degradation for missing OpenAI API key
   - Enhanced environment variable validation on startup
@@ -53,16 +61,18 @@ NisargVEDA is a full-stack luxury wellness and skincare brand website featuring 
 1. **Hero Section**: Full-screen video background with tagline "Ancient Veda. Modern Wellness."
 2. **Services**: Display of 4 wellness services (Abhyanga Massage, Yoga, Consultation, Steam Therapy)
 3. **Products**: Product catalog with category filtering for skincare, body care, and hair care
-4. **About**: Brand philosophy and values section
-5. **Contact**: Contact form and business information
-6. **Booking System**: 3-step booking flow (service selection → date/time → confirmation)
-7. **AI Chat Widget**: Floating chat assistant powered by OpenAI
+4. **Testimonials**: Client stories section with ratings, testimonial text, and optional client images
+5. **About**: Brand philosophy and values section
+6. **Contact**: Contact form and business information
+7. **Booking System**: 3-step booking flow (service selection → date/time → confirmation)
+8. **AI Chat Widget**: Floating chat assistant powered by OpenAI
 
 ### Admin Dashboard
 - **Authentication**: Protected with API key (stored in localStorage)
 - **Bookings Management**: View, confirm, cancel, and delete bookings
-- **Products Inventory**: View all products with stock levels
-- **Services Management**: View all available services
+- **Products Management**: Full CRUD for products (add, edit, delete with images and pricing)
+- **Services Management**: Full CRUD for services (add, edit, delete with images and pricing)
+- **Testimonials Management**: Full CRUD for client testimonials (add, edit, delete with ratings and images)
 - **Statistics**: Dashboard showing total bookings, products, clients, and revenue
 
 ## Database Schema
@@ -91,6 +101,11 @@ NisargVEDA is a full-stack luxury wellness and skincare brand website featuring 
 - sessionId (for grouping conversations)
 - createdAt timestamp
 
+### Testimonials Table
+- id (UUID primary key)
+- clientName, clientImage (optional), testimonial, rating
+- createdAt timestamp
+
 ## API Endpoints
 
 ### Public Endpoints
@@ -98,6 +113,8 @@ NisargVEDA is a full-stack luxury wellness and skincare brand website featuring 
 - `GET /api/services/:id` - Get service by ID
 - `GET /api/products` - List all products
 - `GET /api/products/:id` - Get product by ID
+- `GET /api/testimonials` - List all testimonials
+- `GET /api/testimonials/:id` - Get testimonial by ID
 - `POST /api/bookings` - Create new booking
 - `GET /api/bookings/:id` - Get booking by ID
 - `POST /api/chat` - Send chat message and get AI response
@@ -110,6 +127,9 @@ NisargVEDA is a full-stack luxury wellness and skincare brand website featuring 
 - `POST /api/products` - Create product
 - `PATCH /api/products/:id` - Update product
 - `DELETE /api/products/:id` - Delete product
+- `POST /api/testimonials` - Create testimonial
+- `PATCH /api/testimonials/:id` - Update testimonial
+- `DELETE /api/testimonials/:id` - Delete testimonial
 - `GET /api/bookings` - List all bookings
 - `PATCH /api/bookings/:id` - Update booking status
 - `DELETE /api/bookings/:id` - Delete booking
