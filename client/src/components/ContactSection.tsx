@@ -97,8 +97,8 @@ export default function ContactSection() {
               <div>
                 <h3 className="font-medium text-foreground mb-1">Location</h3>
                 <p className="text-sm text-muted-foreground">
-                  123 Wellness Avenue, Sanctuary Hills<br />
-                  California, CA 90210
+                  34252 Pinnacles Dr<br />
+                  Union City, CA 94587
                 </p>
               </div>
             </Card>

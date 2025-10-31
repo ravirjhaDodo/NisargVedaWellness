@@ -1,5 +1,11 @@
 # NisargVEDA - Luxury Ayurvedic Wellness Website
 
+## Business Information
+- **Location**: 34252 Pinnacles Dr, Union City, CA 94587
+- **Email**: hello@nisargveda.com
+- **Phone**: +1 (555) 123-4567
+- **Hours**: Mon-Sat 9am-8pm, Sun 10am-6pm
+
 ## Overview
 NisargVEDA is a full-stack luxury wellness and skincare brand website featuring ancient Ayurvedic principles combined with modern luxury. The website provides:
 - Elegant landing page with video hero and services/products showcase
