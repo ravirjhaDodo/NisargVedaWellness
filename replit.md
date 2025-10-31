@@ -19,6 +19,7 @@ NisargVEDA is a full-stack luxury wellness and skincare brand website featuring 
 - **Backend**: Express.js, Node.js
 - **Database**: PostgreSQL (Neon) via Drizzle ORM
 - **AI**: OpenAI GPT-4o-mini for chat assistant
+- **SMS**: Twilio for booking confirmations and reminders
 - **Deployment**: Replit
 
 ## Project Structure
@@ -38,7 +39,20 @@ NisargVEDA is a full-stack luxury wellness and skincare brand website featuring 
 ```
 
 ## Recent Changes (October 31, 2025)
-- **Testimonials Feature (Latest)**:
+- **SMS Notifications via Twilio (Latest)**:
+  - Integrated Twilio for automated booking confirmations and reminders
+  - Client receives immediate SMS confirmation upon booking
+  - Business receives SMS notification with all booking details
+  - Automated reminders: 24 hours before (if >24hrs away) and 3 hours before appointment
+  - All notifications sent asynchronously without blocking booking flow
+  
+- **Business Contact Information Updated**:
+  - Location: 34252 Pinnacles Dr, Union City, CA 94587
+  - Phone: +1 650 7221748
+  - Email: jonajha@nisargveda.com, jonajha@gmail.com
+  - Admin link added to footer for easy access
+
+- **Testimonials Feature**:
   - Added client testimonials section to home page with optional images, ratings, and testimonial text
   - Implemented full CRUD operations for testimonials in admin dashboard
   - Created testimonials database table with proper schema
@@ -69,8 +83,12 @@ NisargVEDA is a full-stack luxury wellness and skincare brand website featuring 
 3. **Products**: Product catalog with category filtering for skincare, body care, and hair care
 4. **Testimonials**: Client stories section with ratings, testimonial text, and optional client images
 5. **About**: Brand philosophy and values section
-6. **Contact**: Contact form and business information
-7. **Booking System**: 3-step booking flow (service selection → date/time → confirmation)
+6. **Contact**: Contact form and business information (updated with actual location and phone)
+7. **Booking System**: 3-step booking flow with automated SMS confirmations and reminders
+   - Immediate confirmation SMS to client
+   - Business notification SMS with booking details
+   - 24-hour reminder (if booking >24hrs away)
+   - 3-hour reminder before appointment
 8. **AI Chat Widget**: Floating chat assistant powered by OpenAI
 
 ### Admin Dashboard
@@ -144,6 +162,7 @@ NisargVEDA is a full-stack luxury wellness and skincare brand website featuring 
 - `DATABASE_URL` - PostgreSQL connection string (Neon)
 - `OPENAI_API_KEY` - OpenAI API key for chat assistant
 - `ADMIN_API_KEY` - Admin authentication key (stored in Replit Secrets)
+- Twilio credentials managed via Replit Connectors (automatic via integration)
 
 ## Admin Access
 1. Navigate to `/admin/login`
