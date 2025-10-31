@@ -9,7 +9,8 @@ import { useToast } from '@/hooks/use-toast';
 import { queryClient, apiRequest } from '@/lib/queryClient';
 import ProductManagementDialog from '@/components/ProductManagementDialog';
 import ServiceManagementDialog from '@/components/ServiceManagementDialog';
-import type { Booking, Product, Service } from '@shared/schema';
+import TestimonialManagementDialog from '@/components/TestimonialManagementDialog';
+import type { Booking, Product, Service, Testimonial } from '@shared/schema';
 
 export default function AdminDashboard() {
   const { toast } = useToast();
@@ -18,6 +19,8 @@ export default function AdminDashboard() {
   const [editingProduct, setEditingProduct] = useState<Product | undefined>(undefined);
   const [serviceDialogOpen, setServiceDialogOpen] = useState(false);
   const [editingService, setEditingService] = useState<Service | undefined>(undefined);
+  const [testimonialDialogOpen, setTestimonialDialogOpen] = useState(false);
+  const [editingTestimonial, setEditingTestimonial] = useState<Testimonial | undefined>(undefined);
 
   const { data: bookings, isLoading: loadingBookings } = useQuery<Booking[]>({
     queryKey: ['/api/bookings'],
@@ -29,6 +32,10 @@ export default function AdminDashboard() {
 
   const { data: services } = useQuery<Service[]>({
     queryKey: ['/api/services'],
+  });
+
+  const { data: testimonials, isLoading: loadingTestimonials } = useQuery<Testimonial[]>({
+    queryKey: ['/api/testimonials'],
   });
 
   const deleteBookingMutation = useMutation({
@@ -107,6 +114,33 @@ export default function AdminDashboard() {
     setServiceDialogOpen(true);
   };
 
+  const deleteTestimonialMutation = useMutation({
+    mutationFn: async (id: string) => {
+      return apiRequest('DELETE', `/api/testimonials/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/testimonials'] });
+      toast({ title: 'Testimonial deleted successfully' });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: 'Error deleting testimonial',
+        description: error.message,
+        variant: 'destructive',
+      });
+    },
+  });
+
+  const handleEditTestimonial = (testimonial: Testimonial) => {
+    setEditingTestimonial(testimonial);
+    setTestimonialDialogOpen(true);
+  };
+
+  const handleAddTestimonial = () => {
+    setEditingTestimonial(undefined);
+    setTestimonialDialogOpen(true);
+  };
+
   const totalBookings = bookings?.length || 0;
   const totalProducts = products?.length || 0;
   const totalRevenue = bookings?.reduce((sum, booking) => {
@@ -147,6 +181,7 @@ export default function AdminDashboard() {
               <TabsTrigger value="bookings" data-testid="tab-bookings">Bookings</TabsTrigger>
               <TabsTrigger value="products" data-testid="tab-products">Products</TabsTrigger>
               <TabsTrigger value="services" data-testid="tab-services">Services</TabsTrigger>
+              <TabsTrigger value="testimonials" data-testid="tab-testimonials">Testimonials</TabsTrigger>
             </TabsList>
 
             <TabsContent value="bookings">
@@ -360,6 +395,76 @@ export default function AdminDashboard() {
                 </div>
               )}
             </TabsContent>
+
+            <TabsContent value="testimonials">
+              {loadingTestimonials ? (
+                <div className="text-center py-12">Loading testimonials...</div>
+              ) : testimonials && testimonials.length > 0 ? (
+                <div className="space-y-4">
+                  <div className="flex justify-between items-center mb-4">
+                    <h2 className="text-xl font-medium">Client Testimonials ({testimonials.length})</h2>
+                    <Button onClick={handleAddTestimonial} data-testid="button-add-testimonial">
+                      <Plus className="w-4 h-4 mr-2" />
+                      Add Testimonial
+                    </Button>
+                  </div>
+                  <div className="space-y-3">
+                    {testimonials.map((testimonial) => (
+                      <Card key={testimonial.id} className="p-4">
+                        <div className="flex items-start justify-between gap-4">
+                          <div className="flex-1">
+                            <div className="flex items-center gap-2 mb-2">
+                              <div className="font-medium text-foreground">{testimonial.clientName}</div>
+                              <div className="flex">
+                                {[...Array(5)].map((_, i) => (
+                                  <span key={i} className={i < testimonial.rating ? 'text-yellow-500' : 'text-muted-foreground'}>
+                                    ★
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+                            <div className="text-sm text-muted-foreground italic">"{testimonial.testimonial}"</div>
+                            {testimonial.clientImage && (
+                              <div className="text-xs text-muted-foreground mt-1">Has image</div>
+                            )}
+                          </div>
+                          <div className="flex gap-2">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="h-8"
+                              onClick={() => handleEditTestimonial(testimonial)}
+                              data-testid={`button-edit-testimonial-${testimonial.id}`}
+                            >
+                              <Edit2 className="w-3 h-3 mr-1" />
+                              Edit
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="h-8"
+                              onClick={() => deleteTestimonialMutation.mutate(testimonial.id)}
+                              data-testid={`button-delete-testimonial-${testimonial.id}`}
+                            >
+                              <Trash2 className="w-3 h-3 mr-1" />
+                              Delete
+                            </Button>
+                          </div>
+                        </div>
+                      </Card>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div className="text-center py-12 text-muted-foreground">
+                  <p className="mb-4">No testimonials yet</p>
+                  <Button onClick={handleAddTestimonial} data-testid="button-add-testimonial">
+                    <Plus className="w-4 h-4 mr-2" />
+                    Add Your First Testimonial
+                  </Button>
+                </div>
+              )}
+            </TabsContent>
           </Tabs>
         </Card>
       </div>
@@ -374,6 +479,12 @@ export default function AdminDashboard() {
         open={serviceDialogOpen}
         onOpenChange={setServiceDialogOpen}
         service={editingService}
+      />
+
+      <TestimonialManagementDialog
+        open={testimonialDialogOpen}
+        onOpenChange={setTestimonialDialogOpen}
+        testimonial={editingTestimonial}
       />
     </div>
   );
