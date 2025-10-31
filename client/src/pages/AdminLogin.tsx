@@ -40,7 +40,7 @@ export default function AdminLogin() {
               data-testid="input-admin-key"
             />
             <p className="text-xs text-muted-foreground mt-2">
-              Default key: nisargveda-admin-2025
+              Enter your admin API key from Replit Secrets
             </p>
           </div>
           <Button

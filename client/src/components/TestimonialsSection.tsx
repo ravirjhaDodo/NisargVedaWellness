@@ -53,7 +53,7 @@ export default function TestimonialsSection() {
                   </h3>
                   <div className="flex mt-1" data-testid={`testimonial-rating-${testimonial.id}`}>
                     {[...Array(5)].map((_, i) => (
-                      <span key={i} className={i < testimonial.rating ? 'text-yellow-500' : 'text-muted-foreground'}>
+                      <span key={i} className={i < Number(testimonial.rating) ? 'text-yellow-500' : 'text-muted-foreground'}>
                         ★
                       </span>
                     ))}

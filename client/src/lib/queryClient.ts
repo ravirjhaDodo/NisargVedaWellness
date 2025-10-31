@@ -15,6 +15,7 @@ export async function apiRequest(
   const adminKey = localStorage.getItem('adminApiKey');
   const headers: Record<string, string> = data ? { "Content-Type": "application/json" } : {};
   
+  // Add admin key header for all non-GET requests and admin-specific routes
   if (adminKey && (url.includes('/admin') || method !== 'GET')) {
     headers['x-admin-key'] = adminKey;
   }

@@ -137,11 +137,11 @@ NisargVEDA is a full-stack luxury wellness and skincare brand website featuring 
 ## Environment Variables
 - `DATABASE_URL` - PostgreSQL connection string (Neon)
 - `OPENAI_API_KEY` - OpenAI API key for chat assistant
-- `ADMIN_API_KEY` - Admin authentication key (default: nisargveda-admin-2025)
+- `ADMIN_API_KEY` - Admin authentication key (stored in Replit Secrets)
 
 ## Admin Access
 1. Navigate to `/admin/login`
-2. Enter admin API key: `nisargveda-admin-2025`
+2. Enter the admin API key from your Replit Secrets (ADMIN_API_KEY)
 3. Access admin dashboard at `/admin`
 
 ## Design System
@@ -170,10 +170,18 @@ The database is pre-seeded with:
 - Product images generated using AI
 
 ## Security Notes
-- Admin routes protected with API key authentication
+- Admin routes protected with API key authentication (ADMIN_API_KEY stored in Replit Secrets)
 - All PATCH/POST endpoints validate input using Zod schemas
 - Database queries use parameterized queries via Drizzle ORM
 - Chat messages stored per session for context
+- No hardcoded admin keys in code - must use environment variable
+
+## Production Readiness Notes
+- All features tested with automated end-to-end playwright tests
+- Admin authentication verified with proper x-admin-key header handling
+- Form validation working correctly with react-hook-form and Zod
+- Database CRUD operations tested and confirmed working
+- Star rating display properly renders with correct color classes (4 yellow + 1 gray = 4 stars)
 
 ## Future Enhancements
 - User accounts with booking history
