@@ -18,6 +18,8 @@ export async function sendBookingConfirmationToClient(data: BookingNotificationD
       throw new Error('Twilio phone number not configured');
     }
     
+    console.log(`📱 Sending confirmation SMS to ${data.booking.clientName} at ${data.booking.clientPhone}`);
+    
     const message = `Hello ${data.booking.clientName}! Your booking for ${data.service.name} is confirmed for ${new Date(data.booking.date).toLocaleDateString()} at ${data.booking.time}. NisargVEDA - Where Nature Heals. Questions? Call us at ${BUSINESS_PHONE}`;
     
     await client.messages.create({
@@ -26,10 +28,10 @@ export async function sendBookingConfirmationToClient(data: BookingNotificationD
       to: data.booking.clientPhone,
     });
     
-    console.log(`✓ Confirmation SMS sent to client: ${data.booking.clientPhone}`);
+    console.log(`✓ Confirmation SMS sent successfully to ${data.booking.clientName} at ${data.booking.clientPhone}`);
     return true;
   } catch (error) {
-    console.error('✗ Failed to send client confirmation SMS:', error);
+    console.error(`✗ Failed to send confirmation SMS to ${data.booking.clientName} at ${data.booking.clientPhone}:`, error);
     return false;
   }
 }
@@ -43,6 +45,8 @@ export async function sendBookingNotificationToBusiness(data: BookingNotificatio
       throw new Error('Twilio phone number not configured');
     }
     
+    console.log(`📱 Sending business notification to ${BUSINESS_PHONE}`);
+    
     const message = `New Booking Alert!\nService: ${data.service.name}\nClient: ${data.booking.clientName}\nPhone: ${data.booking.clientPhone}\nEmail: ${data.booking.clientEmail}\nDate: ${new Date(data.booking.date).toLocaleDateString()}\nTime: ${data.booking.time}`;
     
     await client.messages.create({
@@ -51,10 +55,14 @@ export async function sendBookingNotificationToBusiness(data: BookingNotificatio
       to: BUSINESS_PHONE,
     });
     
-    console.log(`✓ Business notification SMS sent to: ${BUSINESS_PHONE}`);
+    console.log(`✓ Business notification SMS sent successfully to: ${BUSINESS_PHONE}`);
     return true;
   } catch (error) {
-    console.error('✗ Failed to send business notification SMS:', error);
+    console.error(`✗ Failed to send business notification SMS to ${BUSINESS_PHONE}:`, error);
+    if (error instanceof Error && error.message.includes('unverified')) {
+      console.error(`⚠️  IMPORTANT: The business phone number ${BUSINESS_PHONE} must be verified in your Twilio account.`);
+      console.error(`   Visit https://www.twilio.com/console/phone-numbers/verified to verify it.`);
+    }
     return false;
   }
 }

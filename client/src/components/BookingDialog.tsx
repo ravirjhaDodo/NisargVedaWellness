@@ -55,8 +55,8 @@ export default function BookingDialog({ open, onOpenChange, preselectedServiceId
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/bookings'] });
       toast({
-        title: 'Booking Confirmed!',
-        description: 'We look forward to welcoming you.',
+        title: 'Booking Request Submitted!',
+        description: 'You will receive an SMS confirmation shortly. We look forward to welcoming you.',
       });
       onOpenChange(false);
       resetForm();
