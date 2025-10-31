@@ -110,7 +110,7 @@ export default function ContactSection() {
               <div>
                 <h3 className="font-medium text-foreground mb-1">Phone</h3>
                 <p className="text-sm text-muted-foreground">
-                  +1 (555) 123-4567
+                  +1 650 7221748
                 </p>
               </div>
             </Card>

@@ -67,7 +67,7 @@ export default function Footer() {
             <ul className="space-y-2 text-sm text-muted-foreground">
               <li>34252 Pinnacles Dr</li>
               <li>Union City, CA 94587</li>
-              <li>+1 (555) 123-4567</li>
+              <li>+1 650 7221748</li>
               <li>hello@nisargveda.com</li>
             </ul>
           </div>

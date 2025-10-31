@@ -3,7 +3,7 @@
 ## Business Information
 - **Location**: 34252 Pinnacles Dr, Union City, CA 94587
 - **Email**: hello@nisargveda.com
-- **Phone**: +1 (555) 123-4567
+- **Phone**: +1 650 7221748
 - **Hours**: Mon-Sat 9am-8pm, Sun 10am-6pm
 
 ## Overview
