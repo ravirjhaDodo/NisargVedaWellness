@@ -12,6 +12,8 @@ import {
   type InsertBooking,
   type ChatMessage,
   type InsertChatMessage,
+  type Testimonial,
+  type InsertTestimonial,
 } from "@shared/schema";
 
 neonConfig.webSocketConstructor = ws;
@@ -41,6 +43,13 @@ export interface IStorage {
   // Chat Messages
   getChatMessages(sessionId: string): Promise<ChatMessage[]>;
   createChatMessage(message: InsertChatMessage): Promise<ChatMessage>;
+
+  // Testimonials
+  getTestimonials(): Promise<Testimonial[]>;
+  getTestimonial(id: string): Promise<Testimonial | undefined>;
+  createTestimonial(testimonial: InsertTestimonial): Promise<Testimonial>;
+  updateTestimonial(id: string, testimonial: Partial<InsertTestimonial>): Promise<Testimonial | undefined>;
+  deleteTestimonial(id: string): Promise<boolean>;
 }
 
 export class DbStorage implements IStorage {
@@ -183,6 +192,47 @@ export class DbStorage implements IStorage {
       .values(message)
       .returning();
     return results[0];
+  }
+
+  // Testimonials
+  async getTestimonials(): Promise<Testimonial[]> {
+    return this.db
+      .select()
+      .from(schema.testimonials)
+      .orderBy(desc(schema.testimonials.createdAt));
+  }
+
+  async getTestimonial(id: string): Promise<Testimonial | undefined> {
+    const results = await this.db
+      .select()
+      .from(schema.testimonials)
+      .where(eq(schema.testimonials.id, id));
+    return results[0];
+  }
+
+  async createTestimonial(testimonial: InsertTestimonial): Promise<Testimonial> {
+    const results = await this.db
+      .insert(schema.testimonials)
+      .values(testimonial)
+      .returning();
+    return results[0];
+  }
+
+  async updateTestimonial(id: string, testimonial: Partial<InsertTestimonial>): Promise<Testimonial | undefined> {
+    const results = await this.db
+      .update(schema.testimonials)
+      .set(testimonial)
+      .where(eq(schema.testimonials.id, id))
+      .returning();
+    return results[0];
+  }
+
+  async deleteTestimonial(id: string): Promise<boolean> {
+    const results = await this.db
+      .delete(schema.testimonials)
+      .where(eq(schema.testimonials.id, id))
+      .returning();
+    return results.length > 0;
   }
 }
 
