@@ -170,6 +170,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const validatedData = insertBookingSchema.parse(req.body);
       const booking = await storage.createBooking(validatedData);
+      
+      // Send notifications asynchronously (don't block the response)
+      (async () => {
+        try {
+          const service = await storage.getService(booking.serviceId);
+          if (!service) {
+            console.error('✗ Service not found for booking notifications');
+            return;
+          }
+          
+          const notificationData = { booking, service };
+          
+          // Import notification functions dynamically to avoid startup errors
+          const { sendBookingConfirmationToClient, sendBookingNotificationToBusiness, scheduleReminders } = await import('./lib/notifications');
+          
+          // Send immediate confirmations
+          await Promise.all([
+            sendBookingConfirmationToClient(notificationData),
+            sendBookingNotificationToBusiness(notificationData),
+          ]);
+          
+          // Schedule future reminders
+          scheduleReminders(notificationData);
+        } catch (notifError) {
+          console.error('✗ Error sending booking notifications:', notifError);
+        }
+      })();
+      
       res.status(201).json(booking);
     } catch (error) {
       res.status(400).json({ error: "Invalid booking data" });
