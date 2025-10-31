@@ -122,7 +122,8 @@ export default function ContactSection() {
               <div>
                 <h3 className="font-medium text-foreground mb-1">Email</h3>
                 <p className="text-sm text-muted-foreground">
-                  hello@nisargveda.com
+                  jonajha@nisargveda.com<br />
+                  jonajha@gmail.com
                 </p>
               </div>
             </Card>
