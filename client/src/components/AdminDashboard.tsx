@@ -8,6 +8,7 @@ import { Calendar, Package, Users, DollarSign, MoreVertical, Trash2, CheckCircle
 import { useToast } from '@/hooks/use-toast';
 import { queryClient, apiRequest } from '@/lib/queryClient';
 import ProductManagementDialog from '@/components/ProductManagementDialog';
+import ServiceManagementDialog from '@/components/ServiceManagementDialog';
 import type { Booking, Product, Service } from '@shared/schema';
 
 export default function AdminDashboard() {
@@ -15,6 +16,8 @@ export default function AdminDashboard() {
   const [activeTab, setActiveTab] = useState('bookings');
   const [productDialogOpen, setProductDialogOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | undefined>(undefined);
+  const [serviceDialogOpen, setServiceDialogOpen] = useState(false);
+  const [editingService, setEditingService] = useState<Service | undefined>(undefined);
 
   const { data: bookings, isLoading: loadingBookings } = useQuery<Booking[]>({
     queryKey: ['/api/bookings'],
@@ -75,6 +78,33 @@ export default function AdminDashboard() {
   const handleAddProduct = () => {
     setEditingProduct(undefined);
     setProductDialogOpen(true);
+  };
+
+  const deleteServiceMutation = useMutation({
+    mutationFn: async (id: string) => {
+      return apiRequest('DELETE', `/api/services/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/services'] });
+      toast({ title: 'Service deleted successfully' });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: 'Error deleting service',
+        description: error.message,
+        variant: 'destructive',
+      });
+    },
+  });
+
+  const handleEditService = (service: Service) => {
+    setEditingService(service);
+    setServiceDialogOpen(true);
+  };
+
+  const handleAddService = () => {
+    setEditingService(undefined);
+    setServiceDialogOpen(true);
   };
 
   const totalBookings = bookings?.length || 0;
@@ -273,19 +303,46 @@ export default function AdminDashboard() {
                 <div className="space-y-4">
                   <div className="flex justify-between items-center mb-4">
                     <h2 className="text-xl font-medium">Available Services ({services.length})</h2>
+                    <Button onClick={handleAddService} data-testid="button-add-service">
+                      <Plus className="w-4 h-4 mr-2" />
+                      Add Service
+                    </Button>
                   </div>
                   <div className="space-y-3">
                     {services.map((service) => (
                       <Card key={service.id} className="p-4">
-                        <div className="flex items-center justify-between">
+                        <div className="flex items-center justify-between gap-4">
                           <div className="flex-1">
                             <div className="font-medium text-foreground">{service.name}</div>
                             <div className="text-sm text-muted-foreground">{service.description}</div>
+                            <div className="text-xs text-muted-foreground mt-1">{service.category}</div>
                           </div>
                           <div className="flex items-center gap-4">
                             <div className="text-right">
                               <div className="font-medium text-foreground">${service.price}</div>
                               <div className="text-sm text-muted-foreground">{service.duration}</div>
+                            </div>
+                            <div className="flex gap-2">
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="h-8"
+                                onClick={() => handleEditService(service)}
+                                data-testid={`button-edit-service-${service.id}`}
+                              >
+                                <Edit2 className="w-3 h-3 mr-1" />
+                                Edit
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="h-8"
+                                onClick={() => deleteServiceMutation.mutate(service.id)}
+                                data-testid={`button-delete-service-${service.id}`}
+                              >
+                                <Trash2 className="w-3 h-3 mr-1" />
+                                Delete
+                              </Button>
                             </div>
                           </div>
                         </div>
@@ -295,7 +352,11 @@ export default function AdminDashboard() {
                 </div>
               ) : (
                 <div className="text-center py-12 text-muted-foreground">
-                  No services available
+                  <p className="mb-4">No services available</p>
+                  <Button onClick={handleAddService} data-testid="button-add-service">
+                    <Plus className="w-4 h-4 mr-2" />
+                    Add Your First Service
+                  </Button>
                 </div>
               )}
             </TabsContent>
@@ -307,6 +368,12 @@ export default function AdminDashboard() {
         open={productDialogOpen}
         onOpenChange={setProductDialogOpen}
         product={editingProduct}
+      />
+      
+      <ServiceManagementDialog
+        open={serviceDialogOpen}
+        onOpenChange={setServiceDialogOpen}
+        service={editingService}
       />
     </div>
   );
